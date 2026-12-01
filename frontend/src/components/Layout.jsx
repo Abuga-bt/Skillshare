@@ -132,7 +132,7 @@ export default function Layout() {
           <div className="font-display font-semibold text-stone-600">
             Skill<span className="text-teal-600">Share</span>
           </div>
-          <p>Local community skill exchange · ICT Project · JKUAT</p>
+          <p>Local community skill exchange</p>
         </div>
       </footer>
     </div>
