@@ -53,14 +53,6 @@ export default function Help() {
           </div>
         ))}
       </div>
-
-      <div className="mt-10 card p-5 font-sans text-sm text-gray-500">
-        <strong className="text-gray-700">Demo accounts</strong> — password: <code className="bg-gray-100 px-1 rounded">password123</code>
-        <ul className="mt-2 space-y-0.5">
-          <li>jane@example.com · david@example.com · amina@example.com</li>
-          <li>brian@example.com · grace@example.com · ashley@example.com</li>
-        </ul>
-      </div>
-    </div>
+    </div> 
   );
 }
