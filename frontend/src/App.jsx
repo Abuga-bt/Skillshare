@@ -3,6 +3,8 @@ import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Register from './pages/Register';
 import Browse from './pages/Browse';
 import Exchanges from './pages/Exchanges';
@@ -14,7 +16,7 @@ import Notifications from './pages/Notifications';
 
 function PrivateRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center font-sans text-gray-400">Loading...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-stone-400">Loading...</div>;
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }
 
@@ -24,6 +26,8 @@ export default function App() {
       <Route path="/" element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="login" element={<Login />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
         <Route path="register" element={<Register />} />
         <Route path="browse" element={<Browse />} />
         <Route path="help" element={<Help />} />

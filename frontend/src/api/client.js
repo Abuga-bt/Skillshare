@@ -19,6 +19,9 @@ async function request(path, options = {}) {
 export const api = {
   register: (body) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  changePassword: (body) => request('/auth/change-password', { method: 'POST', body: JSON.stringify(body) }),
+  forgotPassword: (body) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify(body) }),
+  resetPassword: (body) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify(body) }),
   getStats: () => request('/stats'),
   getSkills: (params = {}) => {
     const q = new URLSearchParams(params).toString();
@@ -49,4 +52,3 @@ export const api = {
   markAllNotificationsRead: () => request('/notifications/read-all', { method: 'POST' }),
   markNotificationRead: (id) => request(`/notifications/${id}/read`, { method: 'POST' }),
 };
-
