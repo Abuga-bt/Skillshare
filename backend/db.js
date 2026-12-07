@@ -15,6 +15,7 @@ const defaultData = () => ({
   messages: [],
   reviews: [],
   notifications: [],
+  password_resets: [],
 });
 
 function load() {
@@ -27,6 +28,7 @@ function load() {
   const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
   if (!data.exchanges) data.exchanges = [];
   if (!data.notifications) data.notifications = [];
+  if (!data.password_resets) data.password_resets = [];
   return data;
 }
 
@@ -114,7 +116,7 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 const db = {
-  findUserByEmail: (email) => data.users.find((u) => u.email === email),
+  findUserByEmail: (email) => data.users.find((u) => u.email.toLowerCase() === String(email).toLowerCase()),
   findUserById: (id) => data.users.find((u) => u.id === id),
   createUser: (user) => { data.users.push(user); save(data); return user; },
   updateUser: (id, updates) => {
@@ -329,6 +331,29 @@ const db = {
     return n;
   },
   getCategories: () => [...new Set(data.skills.map((s) => s.category))].sort(),
+  createPasswordReset: (row) => {
+    if (!data.password_resets) data.password_resets = [];
+    data.password_resets = data.password_resets.filter((r) => r.user_id !== row.user_id);
+    data.password_resets.push(row);
+    save(data);
+    return row;
+  },
+  findPasswordReset: (token) => {
+    if (!data.password_resets) return null;
+    return data.password_resets.find((r) => r.token === token) || null;
+  },
+  deletePasswordReset: (token) => {
+    if (!data.password_resets) return;
+    data.password_resets = data.password_resets.filter((r) => r.token !== token);
+    save(data);
+  },
+  updatePassword: (userId, password_hash) => {
+    const i = data.users.findIndex((u) => u.id === userId);
+    if (i === -1) return null;
+    data.users[i].password_hash = password_hash;
+    save(data);
+    return data.users[i];
+  },
 };
 
 module.exports = { db, COMMUNITIES };

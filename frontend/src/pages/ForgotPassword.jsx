@@ -25,7 +25,7 @@ export default function ForgotPassword() {
   return (
     <div className="max-w-md mx-auto px-4 py-16">
       <h1 className="text-2xl font-bold mb-2">Forgot password</h1>
-      <p className="text-stone-500 text-sm mb-6">We'll email you a reset link if the account exists.</p>
+      <p className="text-stone-500 text-sm mb-6">We’ll email you a reset link if the account exists.</p>
 
       {done ? (
         <div className="card p-6 space-y-3">

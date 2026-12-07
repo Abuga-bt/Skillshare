@@ -12,6 +12,8 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ full_name: '', bio: '', location: '', phone: '', avatar: '', lat: null, lng: null });
   const [communities, setCommunities] = useState([]);
+  const [pwForm, setPwForm] = useState({ current_password: '', new_password: '', confirm: '' });
+  const [pwSaving, setPwSaving] = useState(false);
   const isOwn = user?.id === id;
 
   const load = () => {
@@ -61,6 +63,33 @@ export default function Profile() {
     const reader = new FileReader();
     reader.onload = () => setForm((f) => ({ ...f, avatar: reader.result }));
     reader.readAsDataURL(file);
+  };
+
+  const removeAvatar = () => setForm((f) => ({ ...f, avatar: '' }));
+
+  const handlePassword = async (e) => {
+    e.preventDefault();
+    if (pwForm.new_password.length < 6) {
+      alert('New password must be at least 6 characters');
+      return;
+    }
+    if (pwForm.new_password !== pwForm.confirm) {
+      alert('New passwords do not match');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await api.changePassword({
+        current_password: pwForm.current_password,
+        new_password: pwForm.new_password,
+      });
+      setPwForm({ current_password: '', new_password: '', confirm: '' });
+      alert('Password updated');
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setPwSaving(false);
+    }
   };
 
   const captureGps = () => {
@@ -129,8 +158,15 @@ export default function Profile() {
           <form onSubmit={handleSave} className="space-y-4 font-sans">
             <div>
               <label className="text-sm text-gray-600 block mb-1">Photo</label>
-              <input type="file" accept="image/*" onChange={onAvatar} className="text-sm" />
-              <p className="text-xs text-gray-400 mt-1">Optional. Keep under 800KB.</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <input type="file" accept="image/*" onChange={onAvatar} className="text-sm" />
+                {form.avatar && (
+                  <button type="button" onClick={removeAvatar} className="text-sm text-red-500 hover:text-red-700">
+                    Remove photo
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-gray-400 mt-1">Optional. Keep under 800KB. Click Save Profile after changing.</p>
             </div>
             <div>
               <label className="text-sm text-gray-600 block mb-1">Full Name</label>
@@ -158,7 +194,7 @@ export default function Profile() {
             <div>
               <label className="text-sm text-gray-600 block mb-1">GPS (optional)</label>
               <p className="text-xs text-gray-400 mb-2">
-                Used for approximate distance when browsing outside your community.
+                Used only to show approximate distance when browsing outside your community. Matching stays community-based by default.
               </p>
               <div className="flex flex-wrap gap-2 items-center">
                 <button type="button" onClick={captureGps} className="btn-teal-outline text-sm py-1.5">
@@ -184,11 +220,54 @@ export default function Profile() {
         )}
       </div>
 
+      {isOwn && (
+        <div className="card p-6 mb-6">
+          <h2 className="font-semibold text-lg mb-4">Change password</h2>
+          <form onSubmit={handlePassword} className="space-y-3 font-sans max-w-md">
+            <div>
+              <label className="text-sm text-gray-600 block mb-1">Current password</label>
+              <input
+                type="password"
+                className="input"
+                value={pwForm.current_password}
+                onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <label className="text-sm text-gray-600 block mb-1">New password</label>
+              <input
+                type="password"
+                className="input"
+                value={pwForm.new_password}
+                onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
+                required
+                minLength={6}
+              />
+            </div>
+            <div>
+              <label className="text-sm text-gray-600 block mb-1">Confirm new password</label>
+              <input
+                type="password"
+                className="input"
+                value={pwForm.confirm}
+                onChange={(e) => setPwForm({ ...pwForm, confirm: e.target.value })}
+                required
+                minLength={6}
+              />
+            </div>
+            <button type="submit" className="btn-teal" disabled={pwSaving}>
+              {pwSaving ? 'Updating...' : 'Update password'}
+            </button>
+          </form>
+        </div>
+      )}
+
       <div className="card p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-lg">{isOwn ? 'My Skills' : 'Skills'}</h2>
           {isOwn && (
-            <button onClick={() => navigate('/offer')} className="btn-teal text-sm py-1.5 px-4">
+            <button onClick={() => navigate('/offer')} className="btn-teal text-sm py-1.5 px-4 flex items-center gap-1">
               + Add Skill
             </button>
           )}

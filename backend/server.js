@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
 const { db, COMMUNITIES } = require('./db');
+const email = require('./email');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -44,6 +45,7 @@ app.post('/api/auth/register', (req, res) => {
       created_at: new Date().toISOString(),
     };
     db.createUser(user);
+    email.sendWelcome(user).catch((e) => console.error('welcome email', e.message));
     const token = jwt.sign({ id: user.id, email: user.email, full_name: user.full_name }, JWT_SECRET, { expiresIn: '7d' });
     res.status(201).json({ token, user: publicUser(user) });
   } catch (err) {
@@ -64,6 +66,71 @@ app.post('/api/auth/login', (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Login failed' });
+  }
+});
+
+app.post('/api/auth/change-password', auth, (req, res) => {
+  try {
+    const { current_password, new_password } = req.body;
+    if (!current_password || !new_password) {
+      return res.status(400).json({ error: 'Current and new password required' });
+    }
+    if (String(new_password).length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters' });
+    }
+    const user = db.findUserById(req.user.id);
+    if (!user || !bcrypt.compareSync(current_password, user.password_hash)) {
+      return res.status(400).json({ error: 'Current password is incorrect' });
+    }
+    db.updatePassword(user.id, bcrypt.hashSync(new_password, 10));
+    res.json({ message: 'Password updated' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not change password' });
+  }
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const { email: addr } = req.body;
+    if (!addr) return res.status(400).json({ error: 'Email required' });
+    const user = db.findUserByEmail(String(addr).trim().toLowerCase()) || db.findUserByEmail(String(addr).trim());
+    // Always same response to avoid email enumeration
+    const okMsg = { message: 'If that email is registered, a reset link was sent.' };
+    if (!user) return res.json(okMsg);
+    const token = uuidv4() + uuidv4().replace(/-/g, '');
+    db.createPasswordReset({
+      token,
+      user_id: user.id,
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+    await email.sendPasswordReset(user, token);
+    res.json(okMsg);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not process request' });
+  }
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  try {
+    const { token, new_password } = req.body;
+    if (!token || !new_password) return res.status(400).json({ error: 'Token and new password required' });
+    if (String(new_password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
+    const row = db.findPasswordReset(token);
+    if (!row) return res.status(400).json({ error: 'Invalid or expired reset link' });
+    if (new Date(row.expires_at) < new Date()) {
+      db.deletePasswordReset(token);
+      return res.status(400).json({ error: 'Reset link has expired' });
+    }
+    db.updatePassword(row.user_id, bcrypt.hashSync(new_password, 10));
+    db.deletePasswordReset(token);
+    res.json({ message: 'Password reset successful. You can log in.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not reset password' });
   }
 });
 

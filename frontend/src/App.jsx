@@ -16,7 +16,7 @@ import Notifications from './pages/Notifications';
 
 function PrivateRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-stone-400">Loading...</div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center font-sans text-gray-400">Loading...</div>;
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }
 
